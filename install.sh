@@ -13,8 +13,9 @@ done
 echo "==> Building surface-osk..."
 make clean all
 
-echo "==> Installing binary to ${HOME}/.local/bin/surface-osk..."
+echo "==> Installing binary and desktop entry..."
 make install
+make install-desktop
 
 if [ -d "${HOME}/.config/dms" ]; then
     echo "==> Detected DankMaterialShell (DMS) — installing bar & Control Center plugin..."

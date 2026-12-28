@@ -20,6 +20,10 @@ install: $(TARGET)
 	install -d $(BINDIR)
 	install -m 755 $(TARGET) $(BINDIR)/$(TARGET)
 
+install-desktop:
+	install -d $(PREFIX)/share/applications
+	install -m 644 packaging/surface-osk.desktop $(PREFIX)/share/applications/surface-osk.desktop
+
 install-dms:
 	install -d $(DMS_PLUGIN_DIR)
 	install -m 644 dms-plugin/plugin.json $(DMS_PLUGIN_DIR)/plugin.json
@@ -28,9 +32,10 @@ install-dms:
 
 uninstall:
 	rm -f $(BINDIR)/$(TARGET)
+	rm -f $(PREFIX)/share/applications/surface-osk.desktop
 	rm -rf $(DMS_PLUGIN_DIR)
 
 clean:
 	rm -f $(TARGET)
 
-.PHONY: all install install-dms uninstall clean
+.PHONY: all install install-desktop install-dms uninstall clean

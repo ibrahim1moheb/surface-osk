@@ -1,4 +1,6 @@
 surface-osk
+surface-osk.exe
+*.exe
 *.o
 *.log
 .DS_Store

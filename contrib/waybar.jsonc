@@ -1,0 +1,14 @@
+// Add this custom module to ~/.config/waybar/config.jsonc
+// and include "custom/surface-osk" in "modules-right".
+{
+  "custom/surface-osk": {
+    "exec": "surface-osk watch",
+    "return-type": "text",
+    "format": "⌨",
+    "format-alt": "⌨",
+    "tooltip-format": "Toggle Surface OSK (keyboard + touchpad)",
+    "on-click": "surface-osk toggle",
+    "on-click-right": "surface-osk mode:cycle",
+    "restart-interval": 3
+  }
+}

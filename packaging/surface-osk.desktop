@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Surface OSK
+Comment=Semi-transparent on-screen keyboard with embedded multi-touch touchpad
+Exec=surface-osk toggle
+Icon=input-keyboard
+Terminal=false
+Type=Application
+Categories=Utility;Accessibility;
+Keywords=keyboard;touchpad;tablet;surface;osk;
