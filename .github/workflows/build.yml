@@ -33,9 +33,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: false
-          install: mingw-w64-x86_64-gcc
+          install: mingw-w64-ucrt-x86_64-gcc
       - name: Build surface-osk.exe (MinGW-w64)
         run: |
           gcc -O2 -Wall -Wextra -std=gnu11 -mwindows -municode windows/surface-osk.c -o windows/surface-osk.exe -luser32 -lgdi32 -lshell32 -ldwmapi -lm

@@ -77,7 +77,7 @@
 
 typedef enum { TP_AUTO = 0, TP_PAD = 1, TP_KEYS = 2 } TpMode;
 typedef enum { SZ_S = 0, SZ_M = 1, SZ_L = 2 } SizePreset;
-typedef enum { MOD_NONE = 0, MOD_SHIFT = 1, MOD_CTRL = 2, MOD_ALT = 3, MOD_WIN = 4, MOD_FN = 5 } ModKind;
+typedef enum { OSK_MOD_NONE = 0, OSK_MOD_SHIFT = 1, OSK_MOD_CTRL = 2, OSK_MOD_ALT = 3, OSK_MOD_WIN = 4, OSK_MOD_FN = 5 } ModKind;
 typedef enum { MS_OFF = 0, MS_LATCH = 1, MS_LOCK = 2 } ModState;
 typedef enum { KK_NORMAL = 0, KK_MOD, KK_CAPS, KK_SPACE, KK_FN_DUAL, KK_ARROW, KK_ACTION } KeyKind;
 
@@ -128,96 +128,96 @@ typedef struct {
 
 static KeyDef g_keys[] = {
     /* Row 0: Function & Media row */
-    {0, 0.00, 0.00, 1.00, 0.72, VK_ESCAPE,          0,       false, false, KK_ACTION,  MOD_NONE, false, L"Esc",   NULL, NULL, NULL,   NULL,  0,{0},0},
-    {0, 1.00, 0.00, 0.96, 0.72, VK_VOLUME_MUTE,     VK_F1,   false, false, KK_FN_DUAL, MOD_NONE, false, L"F1",    NULL, NULL, L"Mute",L"F1", 0,{0},0},
-    {0, 1.96, 0.00, 0.96, 0.72, VK_VOLUME_DOWN,     VK_F2,   false, false, KK_FN_DUAL, MOD_NONE, true,  L"F2",    NULL, NULL, L"Vol-",L"F2", 0,{0},0},
-    {0, 2.92, 0.00, 0.96, 0.72, VK_VOLUME_UP,       VK_F3,   false, false, KK_FN_DUAL, MOD_NONE, true,  L"F3",    NULL, NULL, L"Vol+",L"F3", 0,{0},0},
-    {0, 3.88, 0.00, 0.96, 0.72, VK_MEDIA_PREV_TRACK,VK_F4,   false, false, KK_FN_DUAL, MOD_NONE, false, L"F4",    NULL, NULL, L"Prev",L"F4", 0,{0},0},
-    {0, 4.84, 0.00, 0.96, 0.72, VK_MEDIA_PLAY_PAUSE,VK_F5,   false, false, KK_FN_DUAL, MOD_NONE, false, L"F5",    NULL, NULL, L"Play",L"F5", 0,{0},0},
-    {0, 5.80, 0.00, 0.96, 0.72, VK_MEDIA_NEXT_TRACK,VK_F6,   false, false, KK_FN_DUAL, MOD_NONE, false, L"F6",    NULL, NULL, L"Next",L"F6", 0,{0},0},
-    {0, 6.76, 0.00, 0.96, 0.72, VK_F7,              VK_F7,   false, false, KK_FN_DUAL, MOD_NONE, false, L"F7",    NULL, NULL, L"F7",  L"F7", 0,{0},0},
-    {0, 7.72, 0.00, 0.96, 0.72, VK_F8,              VK_F8,   false, false, KK_FN_DUAL, MOD_NONE, false, L"F8",    NULL, NULL, L"F8",  L"F8", 0,{0},0},
-    {0, 8.68, 0.00, 0.96, 0.72, VK_HOME,            VK_F9,   true,  false, KK_FN_DUAL, MOD_NONE, false, L"F9",    NULL, NULL, L"Home",L"F9", 0,{0},0},
-    {0, 9.64, 0.00, 0.96, 0.72, VK_END,             VK_F10,  true,  false, KK_FN_DUAL, MOD_NONE, false, L"F10",   NULL, NULL, L"End", L"F10",0,{0},0},
-    {0,10.60, 0.00, 0.96, 0.72, VK_PRIOR,           VK_F11,  true,  false, KK_FN_DUAL, MOD_NONE, true,  L"F11",   NULL, NULL, L"PgUp",L"F11",0,{0},0},
-    {0,11.56, 0.00, 0.96, 0.72, VK_NEXT,            VK_F12,  true,  false, KK_FN_DUAL, MOD_NONE, true,  L"F12",   NULL, NULL, L"PgDn",L"F12",0,{0},0},
-    {0,12.52, 0.00, 1.18, 0.72, VK_SNAPSHOT,        0,       true,  false, KK_ACTION,  MOD_NONE, false, L"PrtSc", NULL, NULL, NULL,   NULL,  0,{0},0},
-    {0,13.70, 0.00, 1.30, 0.72, VK_DELETE,          VK_INSERT,true, true,  KK_ACTION,  MOD_NONE, true,  L"Del",   NULL, NULL, L"Ins", L"Del",0,{0},0},
+    {0, 0.00, 0.00, 1.00, 0.72, VK_ESCAPE,          0,       false, false, KK_ACTION,  OSK_MOD_NONE, false, L"Esc",   NULL, NULL, NULL,   NULL,  0,{0},0},
+    {0, 1.00, 0.00, 0.96, 0.72, VK_VOLUME_MUTE,     VK_F1,   false, false, KK_FN_DUAL, OSK_MOD_NONE, false, L"F1",    NULL, NULL, L"Mute",L"F1", 0,{0},0},
+    {0, 1.96, 0.00, 0.96, 0.72, VK_VOLUME_DOWN,     VK_F2,   false, false, KK_FN_DUAL, OSK_MOD_NONE, true,  L"F2",    NULL, NULL, L"Vol-",L"F2", 0,{0},0},
+    {0, 2.92, 0.00, 0.96, 0.72, VK_VOLUME_UP,       VK_F3,   false, false, KK_FN_DUAL, OSK_MOD_NONE, true,  L"F3",    NULL, NULL, L"Vol+",L"F3", 0,{0},0},
+    {0, 3.88, 0.00, 0.96, 0.72, VK_MEDIA_PREV_TRACK,VK_F4,   false, false, KK_FN_DUAL, OSK_MOD_NONE, false, L"F4",    NULL, NULL, L"Prev",L"F4", 0,{0},0},
+    {0, 4.84, 0.00, 0.96, 0.72, VK_MEDIA_PLAY_PAUSE,VK_F5,   false, false, KK_FN_DUAL, OSK_MOD_NONE, false, L"F5",    NULL, NULL, L"Play",L"F5", 0,{0},0},
+    {0, 5.80, 0.00, 0.96, 0.72, VK_MEDIA_NEXT_TRACK,VK_F6,   false, false, KK_FN_DUAL, OSK_MOD_NONE, false, L"F6",    NULL, NULL, L"Next",L"F6", 0,{0},0},
+    {0, 6.76, 0.00, 0.96, 0.72, VK_F7,              VK_F7,   false, false, KK_FN_DUAL, OSK_MOD_NONE, false, L"F7",    NULL, NULL, L"F7",  L"F7", 0,{0},0},
+    {0, 7.72, 0.00, 0.96, 0.72, VK_F8,              VK_F8,   false, false, KK_FN_DUAL, OSK_MOD_NONE, false, L"F8",    NULL, NULL, L"F8",  L"F8", 0,{0},0},
+    {0, 8.68, 0.00, 0.96, 0.72, VK_HOME,            VK_F9,   true,  false, KK_FN_DUAL, OSK_MOD_NONE, false, L"F9",    NULL, NULL, L"Home",L"F9", 0,{0},0},
+    {0, 9.64, 0.00, 0.96, 0.72, VK_END,             VK_F10,  true,  false, KK_FN_DUAL, OSK_MOD_NONE, false, L"F10",   NULL, NULL, L"End", L"F10",0,{0},0},
+    {0,10.60, 0.00, 0.96, 0.72, VK_PRIOR,           VK_F11,  true,  false, KK_FN_DUAL, OSK_MOD_NONE, true,  L"F11",   NULL, NULL, L"PgUp",L"F11",0,{0},0},
+    {0,11.56, 0.00, 0.96, 0.72, VK_NEXT,            VK_F12,  true,  false, KK_FN_DUAL, OSK_MOD_NONE, true,  L"F12",   NULL, NULL, L"PgDn",L"F12",0,{0},0},
+    {0,12.52, 0.00, 1.18, 0.72, VK_SNAPSHOT,        0,       true,  false, KK_ACTION,  OSK_MOD_NONE, false, L"PrtSc", NULL, NULL, NULL,   NULL,  0,{0},0},
+    {0,13.70, 0.00, 1.30, 0.72, VK_DELETE,          VK_INSERT,true, true,  KK_ACTION,  OSK_MOD_NONE, true,  L"Del",   NULL, NULL, L"Ins", L"Del",0,{0},0},
 
     /* Row 1: Numbers */
-    {1, 0.00, 0.72, 1.00, 1.00, VK_OEM_3, 0, false, false, KK_NORMAL, MOD_NONE, true, L"`", L"~", L"\x0630", NULL, NULL, 0,{0},0},
-    {1, 1.00, 0.72, 1.00, 1.00, '1',      0, false, false, KK_NORMAL, MOD_NONE, true, L"1", L"!", L"1",      NULL, NULL, 0,{0},0},
-    {1, 2.00, 0.72, 1.00, 1.00, '2',      0, false, false, KK_NORMAL, MOD_NONE, true, L"2", L"@", L"2",      NULL, NULL, 0,{0},0},
-    {1, 3.00, 0.72, 1.00, 1.00, '3',      0, false, false, KK_NORMAL, MOD_NONE, true, L"3", L"#", L"3",      NULL, NULL, 0,{0},0},
-    {1, 4.00, 0.72, 1.00, 1.00, '4',      0, false, false, KK_NORMAL, MOD_NONE, true, L"4", L"$", L"4",      NULL, NULL, 0,{0},0},
-    {1, 5.00, 0.72, 1.00, 1.00, '5',      0, false, false, KK_NORMAL, MOD_NONE, true, L"5", L"%", L"5",      NULL, NULL, 0,{0},0},
-    {1, 6.00, 0.72, 1.00, 1.00, '6',      0, false, false, KK_NORMAL, MOD_NONE, true, L"6", L"^", L"6",      NULL, NULL, 0,{0},0},
-    {1, 7.00, 0.72, 1.00, 1.00, '7',      0, false, false, KK_NORMAL, MOD_NONE, true, L"7", L"&", L"7",      NULL, NULL, 0,{0},0},
-    {1, 8.00, 0.72, 1.00, 1.00, '8',      0, false, false, KK_NORMAL, MOD_NONE, true, L"8", L"*", L"8",      NULL, NULL, 0,{0},0},
-    {1, 9.00, 0.72, 1.00, 1.00, '9',      0, false, false, KK_NORMAL, MOD_NONE, true, L"9", L"(", L"9",      NULL, NULL, 0,{0},0},
-    {1,10.00, 0.72, 1.00, 1.00, '0',      0, false, false, KK_NORMAL, MOD_NONE, true, L"0", L")", L"0",      NULL, NULL, 0,{0},0},
-    {1,11.00, 0.72, 1.00, 1.00, VK_OEM_MINUS,0,false,false,KK_NORMAL, MOD_NONE, true, L"-", L"_", L"-",      NULL, NULL, 0,{0},0},
-    {1,12.00, 0.72, 1.00, 1.00, VK_OEM_PLUS, 0,false,false,KK_NORMAL, MOD_NONE, true, L"=", L"+", L"=",      NULL, NULL, 0,{0},0},
-    {1,13.00, 0.72, 2.00, 1.00, VK_BACK,  0, false, false, KK_ACTION, MOD_NONE, true, L"\x232B", NULL, NULL, NULL, NULL, 0,{0},0},
+    {1, 0.00, 0.72, 1.00, 1.00, VK_OEM_3, 0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"`", L"~", L"\x0630", NULL, NULL, 0,{0},0},
+    {1, 1.00, 0.72, 1.00, 1.00, '1',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"1", L"!", L"1",      NULL, NULL, 0,{0},0},
+    {1, 2.00, 0.72, 1.00, 1.00, '2',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"2", L"@", L"2",      NULL, NULL, 0,{0},0},
+    {1, 3.00, 0.72, 1.00, 1.00, '3',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"3", L"#", L"3",      NULL, NULL, 0,{0},0},
+    {1, 4.00, 0.72, 1.00, 1.00, '4',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"4", L"$", L"4",      NULL, NULL, 0,{0},0},
+    {1, 5.00, 0.72, 1.00, 1.00, '5',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"5", L"%", L"5",      NULL, NULL, 0,{0},0},
+    {1, 6.00, 0.72, 1.00, 1.00, '6',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"6", L"^", L"6",      NULL, NULL, 0,{0},0},
+    {1, 7.00, 0.72, 1.00, 1.00, '7',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"7", L"&", L"7",      NULL, NULL, 0,{0},0},
+    {1, 8.00, 0.72, 1.00, 1.00, '8',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"8", L"*", L"8",      NULL, NULL, 0,{0},0},
+    {1, 9.00, 0.72, 1.00, 1.00, '9',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"9", L"(", L"9",      NULL, NULL, 0,{0},0},
+    {1,10.00, 0.72, 1.00, 1.00, '0',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"0", L")", L"0",      NULL, NULL, 0,{0},0},
+    {1,11.00, 0.72, 1.00, 1.00, VK_OEM_MINUS,0,false,false,KK_NORMAL, OSK_MOD_NONE, true, L"-", L"_", L"-",      NULL, NULL, 0,{0},0},
+    {1,12.00, 0.72, 1.00, 1.00, VK_OEM_PLUS, 0,false,false,KK_NORMAL, OSK_MOD_NONE, true, L"=", L"+", L"=",      NULL, NULL, 0,{0},0},
+    {1,13.00, 0.72, 2.00, 1.00, VK_BACK,  0, false, false, KK_ACTION, OSK_MOD_NONE, true, L"\x232B", NULL, NULL, NULL, NULL, 0,{0},0},
 
     /* Row 2: QWERTY */
-    {2, 0.00, 1.72, 1.50, 1.00, VK_TAB,   0, false, false, KK_ACTION, MOD_NONE, true, L"Tab", NULL, NULL, NULL, NULL, 0,{0},0},
-    {2, 1.50, 1.72, 1.00, 1.00, 'Q',      0, false, false, KK_NORMAL, MOD_NONE, true, L"q", L"Q", L"\x0636", NULL, NULL, 0,{0},0},
-    {2, 2.50, 1.72, 1.00, 1.00, 'W',      0, false, false, KK_NORMAL, MOD_NONE, true, L"w", L"W", L"\x0635", NULL, NULL, 0,{0},0},
-    {2, 3.50, 1.72, 1.00, 1.00, 'E',      0, false, false, KK_NORMAL, MOD_NONE, true, L"e", L"E", L"\x062B", NULL, NULL, 0,{0},0},
-    {2, 4.50, 1.72, 1.00, 1.00, 'R',      0, false, false, KK_NORMAL, MOD_NONE, true, L"r", L"R", L"\x0642", NULL, NULL, 0,{0},0},
-    {2, 5.50, 1.72, 1.00, 1.00, 'T',      0, false, false, KK_NORMAL, MOD_NONE, true, L"t", L"T", L"\x0641", NULL, NULL, 0,{0},0},
-    {2, 6.50, 1.72, 1.00, 1.00, 'Y',      0, false, false, KK_NORMAL, MOD_NONE, true, L"y", L"Y", L"\x063A", NULL, NULL, 0,{0},0},
-    {2, 7.50, 1.72, 1.00, 1.00, 'U',      0, false, false, KK_NORMAL, MOD_NONE, true, L"u", L"U", L"\x0639", NULL, NULL, 0,{0},0},
-    {2, 8.50, 1.72, 1.00, 1.00, 'I',      0, false, false, KK_NORMAL, MOD_NONE, true, L"i", L"I", L"\x0647", NULL, NULL, 0,{0},0},
-    {2, 9.50, 1.72, 1.00, 1.00, 'O',      0, false, false, KK_NORMAL, MOD_NONE, true, L"o", L"O", L"\x062E", NULL, NULL, 0,{0},0},
-    {2,10.50, 1.72, 1.00, 1.00, 'P',      0, false, false, KK_NORMAL, MOD_NONE, true, L"p", L"P", L"\x062D", NULL, NULL, 0,{0},0},
-    {2,11.50, 1.72, 1.00, 1.00, VK_OEM_4, 0, false, false, KK_NORMAL, MOD_NONE, true, L"[", L"{", L"\x062C", NULL, NULL, 0,{0},0},
-    {2,12.50, 1.72, 1.00, 1.00, VK_OEM_6, 0, false, false, KK_NORMAL, MOD_NONE, true, L"]", L"}", L"\x062F", NULL, NULL, 0,{0},0},
-    {2,13.50, 1.72, 1.50, 1.00, VK_OEM_5, 0, false, false, KK_NORMAL, MOD_NONE, true, L"\\",L"|", L"\\",     NULL, NULL, 0,{0},0},
+    {2, 0.00, 1.72, 1.50, 1.00, VK_TAB,   0, false, false, KK_ACTION, OSK_MOD_NONE, true, L"Tab", NULL, NULL, NULL, NULL, 0,{0},0},
+    {2, 1.50, 1.72, 1.00, 1.00, 'Q',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"q", L"Q", L"\x0636", NULL, NULL, 0,{0},0},
+    {2, 2.50, 1.72, 1.00, 1.00, 'W',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"w", L"W", L"\x0635", NULL, NULL, 0,{0},0},
+    {2, 3.50, 1.72, 1.00, 1.00, 'E',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"e", L"E", L"\x062B", NULL, NULL, 0,{0},0},
+    {2, 4.50, 1.72, 1.00, 1.00, 'R',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"r", L"R", L"\x0642", NULL, NULL, 0,{0},0},
+    {2, 5.50, 1.72, 1.00, 1.00, 'T',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"t", L"T", L"\x0641", NULL, NULL, 0,{0},0},
+    {2, 6.50, 1.72, 1.00, 1.00, 'Y',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"y", L"Y", L"\x063A", NULL, NULL, 0,{0},0},
+    {2, 7.50, 1.72, 1.00, 1.00, 'U',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"u", L"U", L"\x0639", NULL, NULL, 0,{0},0},
+    {2, 8.50, 1.72, 1.00, 1.00, 'I',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"i", L"I", L"\x0647", NULL, NULL, 0,{0},0},
+    {2, 9.50, 1.72, 1.00, 1.00, 'O',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"o", L"O", L"\x062E", NULL, NULL, 0,{0},0},
+    {2,10.50, 1.72, 1.00, 1.00, 'P',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"p", L"P", L"\x062D", NULL, NULL, 0,{0},0},
+    {2,11.50, 1.72, 1.00, 1.00, VK_OEM_4, 0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"[", L"{", L"\x062C", NULL, NULL, 0,{0},0},
+    {2,12.50, 1.72, 1.00, 1.00, VK_OEM_6, 0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"]", L"}", L"\x062F", NULL, NULL, 0,{0},0},
+    {2,13.50, 1.72, 1.50, 1.00, VK_OEM_5, 0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"\\",L"|", L"\\",     NULL, NULL, 0,{0},0},
 
     /* Row 3: Home */
-    {3, 0.00, 2.72, 1.75, 1.00, VK_CAPITAL,0,false, false, KK_CAPS,   MOD_NONE, false,L"Caps",NULL,NULL,      NULL, NULL, 0,{0},0},
-    {3, 1.75, 2.72, 1.00, 1.00, 'A',      0, false, false, KK_NORMAL, MOD_NONE, true, L"a", L"A", L"\x0634", NULL, NULL, 0,{0},0},
-    {3, 2.75, 2.72, 1.00, 1.00, 'S',      0, false, false, KK_NORMAL, MOD_NONE, true, L"s", L"S", L"\x0633", NULL, NULL, 0,{0},0},
-    {3, 3.75, 2.72, 1.00, 1.00, 'D',      0, false, false, KK_NORMAL, MOD_NONE, true, L"d", L"D", L"\x064A", NULL, NULL, 0,{0},0},
-    {3, 4.75, 2.72, 1.00, 1.00, 'F',      0, false, false, KK_NORMAL, MOD_NONE, true, L"f", L"F", L"\x0628", NULL, NULL, 0,{0},0},
-    {3, 5.75, 2.72, 1.00, 1.00, 'G',      0, false, false, KK_NORMAL, MOD_NONE, true, L"g", L"G", L"\x0644", NULL, NULL, 0,{0},0},
-    {3, 6.75, 2.72, 1.00, 1.00, 'H',      0, false, false, KK_NORMAL, MOD_NONE, true, L"h", L"H", L"\x0627", NULL, NULL, 0,{0},0},
-    {3, 7.75, 2.72, 1.00, 1.00, 'J',      0, false, false, KK_NORMAL, MOD_NONE, true, L"j", L"J", L"\x062A", NULL, NULL, 0,{0},0},
-    {3, 8.75, 2.72, 1.00, 1.00, 'K',      0, false, false, KK_NORMAL, MOD_NONE, true, L"k", L"K", L"\x0646", NULL, NULL, 0,{0},0},
-    {3, 9.75, 2.72, 1.00, 1.00, 'L',      0, false, false, KK_NORMAL, MOD_NONE, true, L"l", L"L", L"\x0645", NULL, NULL, 0,{0},0},
-    {3,10.75, 2.72, 1.00, 1.00, VK_OEM_1, 0, false, false, KK_NORMAL, MOD_NONE, true, L";", L":", L"\x0643", NULL, NULL, 0,{0},0},
-    {3,11.75, 2.72, 1.00, 1.00, VK_OEM_7, 0, false, false, KK_NORMAL, MOD_NONE, true, L"'", L"\"",L"\x0637", NULL, NULL, 0,{0},0},
-    {3,12.75, 2.72, 2.25, 1.00, VK_RETURN,0, false, false, KK_ACTION, MOD_NONE, false,L"Enter",NULL,NULL,     NULL, NULL, 0,{0},0},
+    {3, 0.00, 2.72, 1.75, 1.00, VK_CAPITAL,0,false, false, KK_CAPS,   OSK_MOD_NONE, false,L"Caps",NULL,NULL,      NULL, NULL, 0,{0},0},
+    {3, 1.75, 2.72, 1.00, 1.00, 'A',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"a", L"A", L"\x0634", NULL, NULL, 0,{0},0},
+    {3, 2.75, 2.72, 1.00, 1.00, 'S',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"s", L"S", L"\x0633", NULL, NULL, 0,{0},0},
+    {3, 3.75, 2.72, 1.00, 1.00, 'D',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"d", L"D", L"\x064A", NULL, NULL, 0,{0},0},
+    {3, 4.75, 2.72, 1.00, 1.00, 'F',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"f", L"F", L"\x0628", NULL, NULL, 0,{0},0},
+    {3, 5.75, 2.72, 1.00, 1.00, 'G',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"g", L"G", L"\x0644", NULL, NULL, 0,{0},0},
+    {3, 6.75, 2.72, 1.00, 1.00, 'H',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"h", L"H", L"\x0627", NULL, NULL, 0,{0},0},
+    {3, 7.75, 2.72, 1.00, 1.00, 'J',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"j", L"J", L"\x062A", NULL, NULL, 0,{0},0},
+    {3, 8.75, 2.72, 1.00, 1.00, 'K',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"k", L"K", L"\x0646", NULL, NULL, 0,{0},0},
+    {3, 9.75, 2.72, 1.00, 1.00, 'L',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"l", L"L", L"\x0645", NULL, NULL, 0,{0},0},
+    {3,10.75, 2.72, 1.00, 1.00, VK_OEM_1, 0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L";", L":", L"\x0643", NULL, NULL, 0,{0},0},
+    {3,11.75, 2.72, 1.00, 1.00, VK_OEM_7, 0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"'", L"\"",L"\x0637", NULL, NULL, 0,{0},0},
+    {3,12.75, 2.72, 2.25, 1.00, VK_RETURN,0, false, false, KK_ACTION, OSK_MOD_NONE, false,L"Enter",NULL,NULL,     NULL, NULL, 0,{0},0},
 
     /* Row 4: Bottom alpha */
-    {4, 0.00, 3.72, 2.25, 1.00, VK_LSHIFT,0, false, false, KK_MOD,    MOD_SHIFT,false,L"\x21E7 Shift",NULL,NULL,NULL,NULL,0,{0},0},
-    {4, 2.25, 3.72, 1.00, 1.00, 'Z',      0, false, false, KK_NORMAL, MOD_NONE, true, L"z", L"Z", L"\x0626", NULL, NULL, 0,{0},0},
-    {4, 3.25, 3.72, 1.00, 1.00, 'X',      0, false, false, KK_NORMAL, MOD_NONE, true, L"x", L"X", L"\x0621", NULL, NULL, 0,{0},0},
-    {4, 4.25, 3.72, 1.00, 1.00, 'C',      0, false, false, KK_NORMAL, MOD_NONE, true, L"c", L"C", L"\x0624", NULL, NULL, 0,{0},0},
-    {4, 5.25, 3.72, 1.00, 1.00, 'V',      0, false, false, KK_NORMAL, MOD_NONE, true, L"v", L"V", L"\x0631", NULL, NULL, 0,{0},0},
-    {4, 6.25, 3.72, 1.00, 1.00, 'B',      0, false, false, KK_NORMAL, MOD_NONE, true, L"b", L"B", L"\x0644\x0627",NULL,NULL,0,{0},0},
-    {4, 7.25, 3.72, 1.00, 1.00, 'N',      0, false, false, KK_NORMAL, MOD_NONE, true, L"n", L"N", L"\x0649", NULL, NULL, 0,{0},0},
-    {4, 8.25, 3.72, 1.00, 1.00, 'M',      0, false, false, KK_NORMAL, MOD_NONE, true, L"m", L"M", L"\x0629", NULL, NULL, 0,{0},0},
-    {4, 9.25, 3.72, 1.00, 1.00, VK_OEM_COMMA,0,false,false,KK_NORMAL, MOD_NONE, true, L",", L"<", L"\x0648", NULL, NULL, 0,{0},0},
-    {4,10.25, 3.72, 1.00, 1.00, VK_OEM_PERIOD,0,false,false,KK_NORMAL,MOD_NONE, true, L".", L">", L"\x0632", NULL, NULL, 0,{0},0},
-    {4,11.25, 3.72, 1.00, 1.00, VK_OEM_2, 0, false, false, KK_NORMAL, MOD_NONE, true, L"/", L"?", L"\x0638", NULL, NULL, 0,{0},0},
-    {4,12.25, 3.72, 2.75, 1.00, VK_RSHIFT,0, false, false, KK_MOD,    MOD_SHIFT,false,L"\x21E7 Shift",NULL,NULL,NULL,NULL,0,{0},0},
+    {4, 0.00, 3.72, 2.25, 1.00, VK_LSHIFT,0, false, false, KK_MOD,    OSK_MOD_SHIFT,false,L"\x21E7 Shift",NULL,NULL,NULL,NULL,0,{0},0},
+    {4, 2.25, 3.72, 1.00, 1.00, 'Z',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"z", L"Z", L"\x0626", NULL, NULL, 0,{0},0},
+    {4, 3.25, 3.72, 1.00, 1.00, 'X',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"x", L"X", L"\x0621", NULL, NULL, 0,{0},0},
+    {4, 4.25, 3.72, 1.00, 1.00, 'C',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"c", L"C", L"\x0624", NULL, NULL, 0,{0},0},
+    {4, 5.25, 3.72, 1.00, 1.00, 'V',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"v", L"V", L"\x0631", NULL, NULL, 0,{0},0},
+    {4, 6.25, 3.72, 1.00, 1.00, 'B',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"b", L"B", L"\x0644\x0627",NULL,NULL,0,{0},0},
+    {4, 7.25, 3.72, 1.00, 1.00, 'N',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"n", L"N", L"\x0649", NULL, NULL, 0,{0},0},
+    {4, 8.25, 3.72, 1.00, 1.00, 'M',      0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"m", L"M", L"\x0629", NULL, NULL, 0,{0},0},
+    {4, 9.25, 3.72, 1.00, 1.00, VK_OEM_COMMA,0,false,false,KK_NORMAL, OSK_MOD_NONE, true, L",", L"<", L"\x0648", NULL, NULL, 0,{0},0},
+    {4,10.25, 3.72, 1.00, 1.00, VK_OEM_PERIOD,0,false,false,KK_NORMAL,OSK_MOD_NONE, true, L".", L">", L"\x0632", NULL, NULL, 0,{0},0},
+    {4,11.25, 3.72, 1.00, 1.00, VK_OEM_2, 0, false, false, KK_NORMAL, OSK_MOD_NONE, true, L"/", L"?", L"\x0638", NULL, NULL, 0,{0},0},
+    {4,12.25, 3.72, 2.75, 1.00, VK_RSHIFT,0, false, false, KK_MOD,    OSK_MOD_SHIFT,false,L"\x21E7 Shift",NULL,NULL,NULL,NULL,0,{0},0},
 
     /* Row 5: Modifiers, Space, Arrows */
-    {5, 0.00, 4.72, 1.25, 1.00, VK_LCONTROL,0,false,false, KK_MOD,    MOD_CTRL, false,L"Ctrl",NULL,NULL,NULL,NULL,0,{0},0},
-    {5, 1.25, 4.72, 1.00, 1.00, 0,          0,false,false, KK_MOD,    MOD_FN,   false,L"Fn",  NULL,NULL,NULL,NULL,0,{0},0},
-    {5, 2.25, 4.72, 1.00, 1.00, VK_LWIN,    0,true, false, KK_MOD,    MOD_WIN,  false,L"Win", NULL,NULL,NULL,NULL,0,{0},0},
-    {5, 3.25, 4.72, 1.00, 1.00, VK_LMENU,   0,false,false, KK_MOD,    MOD_ALT,  false,L"Alt", NULL,NULL,NULL,NULL,0,{0},0},
-    {5, 4.25, 4.72, 5.00, 1.00, VK_SPACE,   VK_SNAPSHOT,false,true,KK_SPACE,MOD_NONE,true,L"Space",NULL,NULL,L"PrtSc",NULL,0,{0},0},
-    {5, 9.25, 4.72, 1.00, 1.00, VK_RMENU,   0,true, false, KK_MOD,    MOD_ALT,  false,L"Alt", NULL,NULL,NULL,NULL,0,{0},0},
-    {5,10.25, 4.72, 1.00, 1.00, VK_APPS,    0,true, false, KK_ACTION, MOD_NONE, false,L"Menu",NULL,NULL,NULL,NULL,0,{0},0},
-    {5,11.25, 4.72, 1.00, 1.00, VK_RCONTROL,0,true, false, KK_MOD,    MOD_CTRL, false,L"Ctrl",NULL,NULL,NULL,NULL,0,{0},0},
-    {5,12.25, 4.72, 0.90, 1.00, VK_LEFT,    VK_HOME,true,true,KK_ARROW,MOD_NONE,true, L"\x25C4",NULL,NULL,L"Home",NULL,0,{0},0},
-    {5,13.15, 4.72, 0.95, 0.50, VK_UP,      VK_PRIOR,true,true,KK_ARROW,MOD_NONE,true,L"\x25B2",NULL,NULL,L"PgUp",NULL,0,{0},0},
-    {5,13.15, 5.22, 0.95, 0.50, VK_DOWN,    VK_NEXT,true,true,KK_ARROW,MOD_NONE,true, L"\x25BC",NULL,NULL,L"PgDn",NULL,0,{0},0},
-    {5,14.10, 4.72, 0.90, 1.00, VK_RIGHT,   VK_END,true,true,KK_ARROW,MOD_NONE,true,  L"\x25BA",NULL,NULL,L"End", NULL,0,{0},0},
+    {5, 0.00, 4.72, 1.25, 1.00, VK_LCONTROL,0,false,false, KK_MOD,    OSK_MOD_CTRL, false,L"Ctrl",NULL,NULL,NULL,NULL,0,{0},0},
+    {5, 1.25, 4.72, 1.00, 1.00, 0,          0,false,false, KK_MOD,    OSK_MOD_FN,   false,L"Fn",  NULL,NULL,NULL,NULL,0,{0},0},
+    {5, 2.25, 4.72, 1.00, 1.00, VK_LWIN,    0,true, false, KK_MOD,    OSK_MOD_WIN,  false,L"Win", NULL,NULL,NULL,NULL,0,{0},0},
+    {5, 3.25, 4.72, 1.00, 1.00, VK_LMENU,   0,false,false, KK_MOD,    OSK_MOD_ALT,  false,L"Alt", NULL,NULL,NULL,NULL,0,{0},0},
+    {5, 4.25, 4.72, 5.00, 1.00, VK_SPACE,   VK_SNAPSHOT,false,true,KK_SPACE,OSK_MOD_NONE,true,L"Space",NULL,NULL,L"PrtSc",NULL,0,{0},0},
+    {5, 9.25, 4.72, 1.00, 1.00, VK_RMENU,   0,true, false, KK_MOD,    OSK_MOD_ALT,  false,L"Alt", NULL,NULL,NULL,NULL,0,{0},0},
+    {5,10.25, 4.72, 1.00, 1.00, VK_APPS,    0,true, false, KK_ACTION, OSK_MOD_NONE, false,L"Menu",NULL,NULL,NULL,NULL,0,{0},0},
+    {5,11.25, 4.72, 1.00, 1.00, VK_RCONTROL,0,true, false, KK_MOD,    OSK_MOD_CTRL, false,L"Ctrl",NULL,NULL,NULL,NULL,0,{0},0},
+    {5,12.25, 4.72, 0.90, 1.00, VK_LEFT,    VK_HOME,true,true,KK_ARROW,OSK_MOD_NONE,true, L"\x25C4",NULL,NULL,L"Home",NULL,0,{0},0},
+    {5,13.15, 4.72, 0.95, 0.50, VK_UP,      VK_PRIOR,true,true,KK_ARROW,OSK_MOD_NONE,true,L"\x25B2",NULL,NULL,L"PgUp",NULL,0,{0},0},
+    {5,13.15, 5.22, 0.95, 0.50, VK_DOWN,    VK_NEXT,true,true,KK_ARROW,OSK_MOD_NONE,true, L"\x25BC",NULL,NULL,L"PgDn",NULL,0,{0},0},
+    {5,14.10, 4.72, 0.90, 1.00, VK_RIGHT,   VK_END,true,true,KK_ARROW,OSK_MOD_NONE,true,  L"\x25BA",NULL,NULL,L"End", NULL,0,{0},0},
 };
 
 static const int g_num_keys = (int)(sizeof(g_keys) / sizeof(g_keys[0]));
@@ -290,10 +290,10 @@ static bool is_arabic_active(void) {
 
 static WORD mod_vk(ModKind m) {
     switch (m) {
-        case MOD_SHIFT: return VK_LSHIFT;
-        case MOD_CTRL:  return VK_LCONTROL;
-        case MOD_ALT:   return VK_LMENU;
-        case MOD_WIN:   return VK_LWIN;
+        case OSK_MOD_SHIFT: return VK_LSHIFT;
+        case OSK_MOD_CTRL:  return VK_LCONTROL;
+        case OSK_MOD_ALT:   return VK_LMENU;
+        case OSK_MOD_WIN:   return VK_LWIN;
         default:        return 0;
     }
 }
@@ -383,17 +383,17 @@ static void send_combo3(WORD m1, WORD m2, WORD k, bool ek) {
 }
 
 static void sync_mods(bool force_latch) {
-    for (int m = MOD_SHIFT; m <= MOD_WIN; m++) {
+    for (int m = OSK_MOD_SHIFT; m <= OSK_MOD_WIN; m++) {
         bool want = g_app.mod_hold[m] > 0 || (force_latch && g_app.mod_state[m] != MS_OFF);
         if (want != g_app.mod_sent[m]) {
-            send_vk(mod_vk((ModKind)m), m == MOD_WIN, !want);
+            send_vk(mod_vk((ModKind)m), m == OSK_MOD_WIN, !want);
             g_app.mod_sent[m] = want;
         }
     }
 }
 
 static void consume_latches(void) {
-    for (int m = MOD_SHIFT; m <= MOD_FN; m++) {
+    for (int m = OSK_MOD_SHIFT; m <= OSK_MOD_FN; m++) {
         if (g_app.mod_state[m] == MS_LATCH) g_app.mod_state[m] = MS_OFF;
     }
 }
@@ -483,8 +483,8 @@ static void set_visible(bool show) {
     g_app.visible = show;
     if (!show) {
         KillTimer(g_app.hwnd, TIMER_REPEAT);
-        for (int m = MOD_SHIFT; m <= MOD_FN; m++) {
-            if (g_app.mod_sent[m]) send_vk(mod_vk((ModKind)m), m == MOD_WIN, true);
+        for (int m = OSK_MOD_SHIFT; m <= OSK_MOD_FN; m++) {
+            if (g_app.mod_sent[m]) send_vk(mod_vk((ModKind)m), m == OSK_MOD_WIN, true);
             g_app.mod_sent[m] = false;
             g_app.mod_hold[m] = 0;
             g_app.mod_state[m] = MS_OFF;
@@ -541,8 +541,8 @@ static void paint_window(HDC hdc) {
     HFONT f_act  = make_font(13, FW_SEMIBOLD);
     HFONT f_bdg  = make_font(10, FW_BOLD);
 
-    bool fn_on = mod_active(MOD_FN);
-    bool sh_on = mod_active(MOD_SHIFT);
+    bool fn_on = mod_active(OSK_MOD_FN);
+    bool sh_on = mod_active(OSK_MOD_SHIFT);
     bool caps_on = (GetKeyState(VK_CAPITAL) & 1) != 0;
     bool ar_on = g_app.has_arabic && is_arabic_active();
 
@@ -755,7 +755,7 @@ static void on_down(UINT32 pid, int x, int y) {
         send_vk(VK_CAPITAL, false, false);
         send_vk(VK_CAPITAL, false, true);
     } else {
-        bool fn = mod_active(MOD_FN);
+        bool fn = mod_active(OSK_MOD_FN);
         WORD vk = (k->fn_vk && fn) ? k->fn_vk : k->vk;
         bool ext = (k->fn_vk && fn) ? k->fn_ext : k->ext;
         pt->sent_vk = vk; pt->sent_ext = ext;
@@ -831,7 +831,7 @@ static void on_up(UINT32 pid) {
     } else if (kind == 3 && pt->key_idx >= 0) {
         KeyDef *k = &g_keys[pt->key_idx];
         k->pressed--;
-        bool fn = mod_active(MOD_FN);
+        bool fn = mod_active(OSK_MOD_FN);
         WORD vk = (k->fn_vk && fn) ? k->fn_vk : k->vk;
         bool ext = (k->fn_vk && fn) ? k->fn_ext : k->ext;
         sync_mods(true);
