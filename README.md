@@ -20,12 +20,15 @@ Works on detachable-screen tablets and 2-in-1 laptops including **Microsoft Surf
 | Feature | Linux (Wayland) | Windows 10 / 11 |
 |---|---|---|
 | Focus-safe semi-transparent overlay | `gtk4-layer-shell` (`OVERLAY`, `NONE`) | Win32 `WS_EX_NOACTIVATE \| WS_EX_LAYERED` |
+| Mouse pass-through ghost mode | Auto-fades to `~8%` & passes clicks underneath when mouse enters | — |
 | Tap middle keys / slide for mouse | True `/dev/uinput` Precision Touchpad | Native `WM_POINTER` + `SendInput` |
+| Click/drag while moving pointer | 2nd finger tap/hold emits `BTN_LEFT` during 1-finger move | — |
+| Mode selector | Flat segmented bar (`Auto` \| `Pad` \| `Keys`) | Single toggle button |
 | 2-finger scroll & right-click | Native `libinput` (`natural-scroll`, pinch zoom) | Built-in wheel/hwheel + right-click |
 | 3-finger horizontal swipe | 1:1 `niri` column scrolling (axis-locked) | Virtual desktop switch (`Win+Ctrl+←/→`) |
 | 3-finger vertical swipe | 1:1 `niri` workspace switching | Task View (`Win+Tab`) / Desktop (`Win+D`) |
 | 4-finger swipe | 1:1 `niri` Overview open/close | — |
-| Toggle keyboard | Top bar button (DMS/Waybar), `Mod+Alt+K`, **4-finger screen tap** | **Floating `⌨` pill**, System Tray, `Win+Alt+K`, 4-finger tap on keyboard |
+| Toggle keyboard | Top bar button (DMS/Waybar), `Mod+Alt+K`, **4-finger screen tap (`4T` ON by default)** | **Floating `⌨` pill**, System Tray, `Win+Alt+K`, 4-finger tap on keyboard |
 | Dynamic theme & opacity slider | Dynamic DMS theme sync + `20–98%` slider | Dark Surface glass (`78%` layered alpha) |
 | Dual EN / AR key legends | Auto-detected from `niri` (`us,ara`) | Auto-detected from Windows keyboard layouts |
 | Resize presets (`S` / `M` / `L`) | `268px` / `348px` / `430px` | `268px` / `348px` / `430px` |
@@ -91,6 +94,7 @@ surface-osk config                 # Print active configuration and touchscreen 
 surface-osk size:s|m|l             # Set keyboard height preset
 surface-osk mode:auto|pad|keys     # Set center touchpad mode
 surface-osk 4tap:on|off|toggle     # Toggle 4-finger touchscreen activation
+surface-osk ghost:on|off|toggle    # Toggle mouse pass-through ghost mode
 surface-osk opacity:46             # Set panel opacity (20-98)
 surface-osk sens:1.9               # Set pointer sensitivity (0.8-5.0)
 surface-osk secondary:auto|ara|off # Control secondary Arabic keycap legends

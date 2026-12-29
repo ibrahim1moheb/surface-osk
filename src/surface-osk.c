@@ -134,7 +134,9 @@ typedef enum {
     HBTN_DRAG_LOCK,
     HBTN_MMB,
     HBTN_RMB,
-    HBTN_TP_MODE,
+    HBTN_MODE_AUTO,
+    HBTN_MODE_PAD,
+    HBTN_MODE_KEYS,
     HBTN_SENS_DOWN,
     HBTN_SENS_UP,
     HBTN_4TAP,
@@ -172,7 +174,8 @@ typedef enum {
     TC_KEY,           /* Direct key press outside touchpad (or Keys-Only mode) */
     TC_HEADER,        /* Header button */
     TC_TP_ARMED,      /* Auto mode: 1st finger waiting tap vs slide/multi-finger */
-    TC_TP_MT          /* Active finger forwarded live to virtual MT touchpad (libinput/niri) */
+    TC_TP_MT,         /* Active finger forwarded live to virtual MT touchpad (libinput/niri) */
+    TC_TP_CLICK       /* 2nd finger clicking/dragging LMB while 1st finger moves pointer */
 } TouchKind;
 
 typedef struct {
@@ -246,6 +249,7 @@ typedef struct {
     guint              ts_watch_id;
     guint              ts_retry_id;
     int                ts_cur_slot;
+    int                ts_prev_active;
     int32_t            ts_span_x, ts_span_y;
     struct {
         bool   used;
@@ -270,8 +274,22 @@ typedef struct {
     double             tp_anchor_x, tp_anchor_y;
     double             swipe_accum_x, swipe_accum_y;
     int                swipe_axis;     /* 0 = unlocked, 1 = horizontal, 2 = vertical */
+    bool               tp_cursor_moved;/* True once 1st finger already moving cursor alone */
+    gint64             tp_first_down_us;
+    bool               tp_click_held;  /* True when 2nd finger holds LMB during pointer move */
     double             tp_glow;        /* 0..1 */
     TrailPoint         trail[MAX_TRAIL];
+
+    /* Pointer ghost / click-through mode when mouse is under the keyboard */
+    bool               pointer_ghost;
+    double             ghost_y;        /* Estimated mouse Y inside keyboard [0..height] */
+    int                ptr_fds[16];
+    guint              ptr_watches[16];
+    bool               ptr_is_abs[16];
+    int                ptr_last_y[16];
+    bool               ptr_have_y[16];
+    int                num_ptr_fds;
+    gint64             ghost_entered_us;
     int                trail_count;
     guint              anim_timer_id;
     char               status_flash[64];
@@ -1037,11 +1055,14 @@ static void release_all_inputs(AppState *st) {
         st->mod_hold_count[m] = 0;
         st->mod_state[m] = MOD_STATE_OFF;
     }
-    if (st->lmb_held || st->drag_lock) {
+    if (st->lmb_held || st->drag_lock || st->tp_click_held) {
         emit_mouse_btn(st, BTN_LEFT, 0);
         st->lmb_held = false;
         st->drag_lock = false;
+        st->tp_click_held = false;
     }
+    st->tp_cursor_moved = false;
+    st->tp_first_down_us = 0;
     if (st->rmb_held) {
         emit_mouse_btn(st, BTN_RIGHT, 0);
         st->rmb_held = false;
@@ -1113,22 +1134,28 @@ static void compute_layout(AppState *st, double w, double h) {
     double rw_hide = 34;
     rx -= rw_hide;
     st->hbtns[HBTN_HIDE] = (HeaderBtn){ HBTN_HIDE, rx, hy, rw_hide, hh, st->hbtns[HBTN_HIDE].pressed };
-    rx -= gap + 36;
-    st->hbtns[HBTN_SIZE] = (HeaderBtn){ HBTN_SIZE, rx, hy, 36, hh, st->hbtns[HBTN_SIZE].pressed };
-    rx -= gap + 48;
-    st->hbtns[HBTN_LANG] = (HeaderBtn){ HBTN_LANG, rx, hy, 48, hh, st->hbtns[HBTN_LANG].pressed };
+    rx -= gap + 34;
+    st->hbtns[HBTN_SIZE] = (HeaderBtn){ HBTN_SIZE, rx, hy, 34, hh, st->hbtns[HBTN_SIZE].pressed };
+    rx -= gap + 44;
+    st->hbtns[HBTN_LANG] = (HeaderBtn){ HBTN_LANG, rx, hy, 44, hh, st->hbtns[HBTN_LANG].pressed };
     rx -= gap + 36;
     st->hbtns[HBTN_4TAP] = (HeaderBtn){ HBTN_4TAP, rx, hy, 36, hh, st->hbtns[HBTN_4TAP].pressed };
 
-    /* Center cluster: Touchpad mode pill + sensitivity (- / +) */
-    double mode_w = 92, sens_btn = 28, sens_gap = 44;
-    double cluster_w = mode_w + gap + sens_btn + sens_gap + sens_btn;
+    /* Center cluster: Expanded segmented mode buttons (Auto | Pad | Keys) + sensitivity (- / +) */
+    double w_auto = 50, w_pad = 44, w_keys = 48, sgap = 2.0;
+    double modes_w = w_auto + sgap + w_pad + sgap + w_keys;
+    double sens_btn = 28, sens_gap = 42;
+    double cluster_w = modes_w + 8.0 + sens_btn + sens_gap + sens_btn;
     double cx0 = (w - cluster_w) * 0.5;
     if (cx0 < lx + 8) cx0 = lx + 8;
     if (cx0 + cluster_w > rx - 8) cx0 = rx - 8 - cluster_w;
 
-    st->hbtns[HBTN_TP_MODE] = (HeaderBtn){ HBTN_TP_MODE, cx0, hy, mode_w, hh, st->hbtns[HBTN_TP_MODE].pressed };
-    cx0 += mode_w + gap;
+    st->hbtns[HBTN_MODE_AUTO] = (HeaderBtn){ HBTN_MODE_AUTO, cx0, hy, w_auto, hh, st->hbtns[HBTN_MODE_AUTO].pressed };
+    cx0 += w_auto + sgap;
+    st->hbtns[HBTN_MODE_PAD]  = (HeaderBtn){ HBTN_MODE_PAD,  cx0, hy, w_pad,  hh, st->hbtns[HBTN_MODE_PAD].pressed };
+    cx0 += w_pad + sgap;
+    st->hbtns[HBTN_MODE_KEYS] = (HeaderBtn){ HBTN_MODE_KEYS, cx0, hy, w_keys, hh, st->hbtns[HBTN_MODE_KEYS].pressed };
+    cx0 += w_keys + 8.0;
     st->hbtns[HBTN_SENS_DOWN] = (HeaderBtn){ HBTN_SENS_DOWN, cx0, hy, sens_btn, hh, st->hbtns[HBTN_SENS_DOWN].pressed };
     cx0 += sens_btn + sens_gap;
     st->hbtns[HBTN_SENS_UP] = (HeaderBtn){ HBTN_SENS_UP, cx0, hy, sens_btn, hh, st->hbtns[HBTN_SENS_UP].pressed };
@@ -1209,19 +1236,22 @@ static void draw_text_aligned(cairo_t *cr, PangoLayout *layout,
     pango_cairo_show_layout(cr, layout);
 }
 
+static double effective_opacity(AppState *st) {
+    return st->pointer_ghost ? 0.08 : st->opacity;
+}
+
 static void draw_header(cairo_t *cr, PangoLayout *layout, AppState *st) {
     const ThemeColors *t = &st->theme;
+    double gf = st->pointer_ghost ? 0.28 : 1.0;
 
     /* Subtle divider line between header and keybed */
-    cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.14);
+    cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.14 * gf);
     cairo_rectangle(cr, PAD_OUTER_X, HEADER_H_LOGICAL - 0.5, st->width - 2.0 * PAD_OUTER_X, 1.0);
     cairo_fill(cr);
 
     bool show_ar_hdr = (st->secondary_mode == 1) || (st->secondary_mode == -1 && st->has_arabic);
     const char *size_lbl = (st->size_preset == SIZE_COMPACT) ? "S" :
                            (st->size_preset == SIZE_TALL)    ? "L" : "M";
-    const char *mode_lbl = (st->tp_mode == TP_MODE_AUTO) ? "Auto" :
-                           (st->tp_mode == TP_MODE_PAD)  ? "Pad Only" : "Keys Only";
     const char *lang_lbl = (show_ar_hdr && st->layout_idx == 1) ? "AR" : "EN";
 
     for (int i = 0; i < HBTN_COUNT; i++) {
@@ -1234,7 +1264,7 @@ static void draw_header(cairo_t *cr, PangoLayout *layout, AppState *st) {
         switch (b->id) {
             case HBTN_LMB:
                 label = "L";
-                active = st->lmb_held || st->drag_lock;
+                active = st->lmb_held || st->drag_lock || st->tp_click_held;
                 break;
             case HBTN_DRAG_LOCK:
                 label = st->drag_lock ? "● Drag" : "Drag";
@@ -1249,9 +1279,20 @@ static void draw_header(cairo_t *cr, PangoLayout *layout, AppState *st) {
                 label = "R";
                 active = st->rmb_held;
                 break;
-            case HBTN_TP_MODE:
-                label = mode_lbl;
-                active = (st->tp_mode != TP_MODE_KEYS);
+            case HBTN_MODE_AUTO:
+                label = "Auto";
+                active = (st->tp_mode == TP_MODE_AUTO);
+                accent_strong = active;
+                break;
+            case HBTN_MODE_PAD:
+                label = "Pad";
+                active = (st->tp_mode == TP_MODE_PAD);
+                accent_strong = active;
+                break;
+            case HBTN_MODE_KEYS:
+                label = "Keys";
+                active = (st->tp_mode == TP_MODE_KEYS);
+                accent_strong = active;
                 break;
             case HBTN_SENS_DOWN:
                 label = "−";
@@ -1280,30 +1321,40 @@ static void draw_header(cairo_t *cr, PangoLayout *layout, AppState *st) {
                 break;
         }
 
-        rounded_rect(cr, b->px, b->py, b->pw, b->ph, 8.0);
+        double br = (b->id == HBTN_MODE_AUTO || b->id == HBTN_MODE_PAD || b->id == HBTN_MODE_KEYS) ? 6.0 : 8.0;
+        rounded_rect(cr, b->px, b->py, b->pw, b->ph, br);
         if (b->pressed) {
-            cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.36);
+            cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.36 * gf);
         } else if (accent_strong) {
-            cairo_set_source_rgba(cr, t->accent_container.r, t->accent_container.g, t->accent_container.b, 0.72);
+            cairo_set_source_rgba(cr, t->accent_container.r, t->accent_container.g, t->accent_container.b, 0.78 * gf);
         } else if (active) {
-            cairo_set_source_rgba(cr, t->accent_container.r, t->accent_container.g, t->accent_container.b, 0.56);
+            cairo_set_source_rgba(cr, t->accent_container.r, t->accent_container.g, t->accent_container.b, 0.56 * gf);
         } else {
-            cairo_set_source_rgba(cr, t->key_bg.r, t->key_bg.g, t->key_bg.b, 0.54);
+            cairo_set_source_rgba(cr, t->key_bg.r, t->key_bg.g, t->key_bg.b, 0.48 * gf);
         }
         cairo_fill_preserve(cr);
 
-        cairo_set_line_width(cr, active || b->pressed ? 1.2 : 0.8);
+        cairo_set_line_width(cr, active || b->pressed ? 1.25 : 0.8);
         if (active || b->pressed) {
-            cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.78);
+            cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.86 * gf);
         } else {
-            cairo_set_source_rgba(cr, t->key_border.r, t->key_border.g, t->key_border.b, 0.55);
+            cairo_set_source_rgba(cr, t->key_border.r, t->key_border.g, t->key_border.b, 0.50 * gf);
         }
         cairo_stroke(cr);
 
-        const char *fstr = (b->id == HBTN_TP_MODE || b->id == HBTN_DRAG_LOCK)
-                               ? "Sans Medium 9.5"
+        /* Subtle LED dot on enabled 4T button so default-ON state is unmistakable */
+        if (b->id == HBTN_4TAP && st->four_finger_tap && !st->pointer_ghost) {
+            cairo_new_path(cr);
+            cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.98);
+            cairo_arc(cr, b->px + b->pw - 5.5, b->py + 5.5, 2.2, 0, 2 * M_PI);
+            cairo_fill(cr);
+        }
+
+        const char *fstr = (b->id == HBTN_MODE_AUTO || b->id == HBTN_MODE_PAD ||
+                            b->id == HBTN_MODE_KEYS || b->id == HBTN_DRAG_LOCK)
+                               ? (active ? "Sans Bold 9.2" : "Sans Medium 9.2")
                                : "Sans Bold 10";
-        draw_text_aligned(cr, layout, label, fstr, txt_col, 0.98,
+        draw_text_aligned(cr, layout, label, fstr, txt_col, 0.98 * (st->pointer_ghost ? 0.34 : 1.0),
                           b->px, b->py, b->pw, b->ph, 0, 0);
     }
 
@@ -1312,17 +1363,24 @@ static void draw_header(cairo_t *cr, PangoLayout *layout, AppState *st) {
     double sw = st->hbtns[HBTN_SENS_UP].px - sx;
     char sbuf[16];
     snprintf(sbuf, sizeof(sbuf), "%.1f×", st->tp_sens);
-    draw_text_aligned(cr, layout, sbuf, "Sans Bold 9.5", t->text, 0.95,
+    draw_text_aligned(cr, layout, sbuf, "Sans Bold 9.5", t->text, 0.95 * (st->pointer_ghost ? 0.32 : 1.0),
                       sx, st->hbtns[HBTN_SENS_DOWN].py, sw, st->hbtns[HBTN_SENS_DOWN].ph, 0, 0);
 
-    /* Subtle live status flash next to left cluster if space allows */
+    /* Subtle live status flash or ghost indicator next to left cluster */
     gint64 now = g_get_monotonic_time();
-    if (st->status_flash[0] && now < st->status_flash_until_us) {
+    const char *msg = NULL;
+    if (st->pointer_ghost) {
+        msg = "Pass-through (mouse under keyboard)";
+    } else if (st->status_flash[0] && now < st->status_flash_until_us) {
+        msg = st->status_flash;
+    }
+    if (msg) {
         double fx = st->hbtns[HBTN_RMB].px + st->hbtns[HBTN_RMB].pw + 12.0;
-        double fw = st->hbtns[HBTN_TP_MODE].px - fx - 8.0;
+        double fw = st->hbtns[HBTN_MODE_AUTO].px - fx - 8.0;
         if (fw > 70) {
-            draw_text_aligned(cr, layout, st->status_flash, "Sans Medium 9",
-                              t->accent, 0.92, fx, 5.0, fw, HEADER_H_LOGICAL - 8.0, -1, 0);
+            draw_text_aligned(cr, layout, msg, "Sans Medium 9",
+                              t->accent, st->pointer_ghost ? 0.60 : 0.92,
+                              fx, 5.0, fw, HEADER_H_LOGICAL - 8.0, -1, 0);
         }
     }
 }
@@ -1459,28 +1517,30 @@ static void draw_key(cairo_t *cr, PangoLayout *layout, AppState *st, const KeyDe
         mod_locked = (st->mod_state[k->mod] == MOD_STATE_LOCK);
     }
 
-    double key_base_a = clampd(st->opacity + 0.06, 0.24, 0.96);
-    double key_tp_a   = clampd(st->opacity - 0.02, 0.18, 0.92);
+    double eff_op = effective_opacity(st);
+    double gf = st->pointer_ghost ? 0.25 : 1.0;
+    double key_base_a = st->pointer_ghost ? 0.08 : clampd(eff_op + 0.06, 0.24, 0.96);
+    double key_tp_a   = st->pointer_ghost ? 0.05 : clampd(eff_op - 0.02, 0.18, 0.92);
     Color fill = (k->kind == KK_NORMAL || k->kind == KK_SPACE) ? t->key_bg : t->key_mod_bg;
     double fill_a = (k->in_tp_zone && st->tp_mode != TP_MODE_KEYS) ? key_tp_a : key_base_a;
 
     if (pressed) {
         fill = t->key_pressed_bg;
-        fill_a = clampd(st->opacity + 0.36, 0.65, 0.98);
+        fill_a = st->pointer_ghost ? 0.18 : clampd(eff_op + 0.36, 0.65, 0.98);
     } else if (mod_locked || caps_on) {
         fill = t->accent_container;
-        fill_a = clampd(st->opacity + 0.32, 0.60, 0.96);
+        fill_a = st->pointer_ghost ? 0.16 : clampd(eff_op + 0.32, 0.60, 0.96);
     } else if (mod_on) {
         fill = t->accent_container;
-        fill_a = clampd(st->opacity + 0.16, 0.48, 0.88);
+        fill_a = st->pointer_ghost ? 0.14 : clampd(eff_op + 0.16, 0.48, 0.88);
     } else if (k->in_tp_zone && st->tp_mode == TP_MODE_PAD) {
-        fill_a = clampd(st->opacity * 0.52, 0.12, 0.50);
+        fill_a = st->pointer_ghost ? 0.03 : clampd(eff_op * 0.52, 0.12, 0.50);
     }
 
     double radius = 6.5;
     /* Subtle bottom shadow/depth like real matte keycap */
     rounded_rect(cr, k->px, k->py + 1.2, k->pw, k->ph, radius);
-    cairo_set_source_rgba(cr, 0, 0, 0, 0.18);
+    cairo_set_source_rgba(cr, 0, 0, 0, st->pointer_ghost ? 0.04 : 0.18);
     cairo_fill(cr);
 
     rounded_rect(cr, k->px, k->py, k->pw, k->ph, radius);
@@ -1489,10 +1549,10 @@ static void draw_key(cairo_t *cr, PangoLayout *layout, AppState *st, const KeyDe
 
     /* Crisp border */
     if (pressed || mod_locked || caps_on || mod_on) {
-        cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, pressed ? 0.96 : 0.82);
+        cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, (pressed ? 0.96 : 0.82) * gf);
         cairo_set_line_width(cr, pressed || mod_locked ? 1.5 : 1.1);
     } else {
-        cairo_set_source_rgba(cr, t->key_border.r, t->key_border.g, t->key_border.b, 0.52);
+        cairo_set_source_rgba(cr, t->key_border.r, t->key_border.g, t->key_border.b, 0.52 * gf);
         cairo_set_line_width(cr, 0.85);
     }
     cairo_stroke(cr);
@@ -1500,7 +1560,7 @@ static void draw_key(cairo_t *cr, PangoLayout *layout, AppState *st, const KeyDe
     /* LED dot for Caps Lock and Modifier Latch/Lock */
     if (caps_on || mod_on) {
         cairo_new_path(cr);
-        cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.98);
+        cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.98 * gf);
         cairo_arc(cr, k->px + k->pw - 9.0, k->py + 9.0, mod_locked || caps_on ? 3.2 : 2.3, 0, 2 * M_PI);
         cairo_fill(cr);
     }
@@ -1509,9 +1569,10 @@ static void draw_key(cairo_t *cr, PangoLayout *layout, AppState *st, const KeyDe
     double pad = 6.0;
     bool show_ar = (st->secondary_mode == 1) || (st->secondary_mode == -1 && st->has_arabic);
     bool ar_active = show_ar && (st->layout_idx == 1);
-    double primary_alpha = (k->in_tp_zone && st->tp_mode == TP_MODE_PAD) ? 0.40 : 0.97;
-    double sec_alpha     = (k->in_tp_zone && st->tp_mode == TP_MODE_PAD) ? 0.25 : 0.56;
+    double primary_alpha = ((k->in_tp_zone && st->tp_mode == TP_MODE_PAD) ? 0.40 : 0.97) * (st->pointer_ghost ? 0.28 : 1.0);
+    double sec_alpha     = ((k->in_tp_zone && st->tp_mode == TP_MODE_PAD) ? 0.25 : 0.56) * (st->pointer_ghost ? 0.22 : 1.0);
 
+    double gf_txt = st->pointer_ghost ? 0.24 : 1.0;
     if (k->kind == KK_NORMAL) {
         bool eff_shift_en = shift_on ^ st->caps_lock;
         char en_buf[8];
@@ -1558,37 +1619,37 @@ static void draw_key(cairo_t *cr, PangoLayout *layout, AppState *st, const KeyDe
     } else if (k->kind == KK_FN_DUAL) {
         const char *main_lbl = fn_on ? k->fn_sub : k->fn_label;
         const char *sub_lbl  = fn_on ? k->fn_label : k->fn_sub;
-        draw_text_aligned(cr, layout, sub_lbl, "Sans 7.2", t->text_dim, 0.62,
+        draw_text_aligned(cr, layout, sub_lbl, "Sans 7.2", t->text_dim, 0.62 * gf_txt,
                           k->px + 4, k->py + 2, k->pw - 8, 12, -1, -1);
         if (!fn_on && has_vector_icon(k->code)) {
-            draw_fn_vector_icon(cr, k->code, t->text, 0.94,
+            draw_fn_vector_icon(cr, k->code, t->text, 0.94 * gf_txt,
                                 k->px + k->pw * 0.52, k->py + k->ph * 0.58,
                                 fmin(k->pw, k->ph) * 0.39);
         } else {
             draw_text_aligned(cr, layout, main_lbl, fn_on ? "Sans Bold 10.2" : "Sans Medium 9.2",
-                              fn_on ? t->accent : t->text, 0.96,
+                              fn_on ? t->accent : t->text, 0.96 * gf_txt,
                               k->px + 3, k->py + 6, k->pw - 6, k->ph - 6, 0, 0);
         }
     } else if (k->kind == KK_SPACE) {
         const char *sp_lbl = fn_on ? "PrtSc" : (ar_active ? "مسافة  •  العربية" : "Space  •  English");
         draw_text_aligned(cr, layout, sp_lbl, "Sans Medium 10",
-                          fn_on ? t->accent : t->text_dim, 0.88,
+                          fn_on ? t->accent : t->text_dim, 0.88 * gf_txt,
                           k->px, k->py, k->pw, k->ph, 0, 0);
     } else if (k->kind == KK_ARROW) {
         const char *lbl = (fn_on && k->fn_label) ? k->fn_label : k->en;
         const char *fstr = (fn_on && k->fn_label) ? "Sans Bold 8.5" : "Sans 10";
-        draw_text_aligned(cr, layout, lbl, fstr, fn_on ? t->accent : t->text, 0.94,
+        draw_text_aligned(cr, layout, lbl, fstr, fn_on ? t->accent : t->text, 0.94 * gf_txt,
                           k->px, k->py, k->pw, k->ph, 0, 0);
     } else if (has_vector_icon(k->code)) {
         Color ic = (mod_on || caps_on) ? t->accent : t->text;
-        draw_fn_vector_icon(cr, k->code, ic, 0.95,
+        draw_fn_vector_icon(cr, k->code, ic, 0.95 * gf_txt,
                             k->px + k->pw * 0.5, k->py + k->ph * 0.5,
                             fmin(k->pw, k->ph) * 0.40);
     } else {
         const char *lbl = (fn_on && k->fn_label) ? k->fn_label : k->en;
         const char *fstr = (k->code == KEY_BACKSPACE) ? "Sans 14" : "Sans Medium 9.8";
         Color tc = (mod_on || caps_on) ? t->accent : t->text;
-        draw_text_aligned(cr, layout, lbl, fstr, tc, 0.95,
+        draw_text_aligned(cr, layout, lbl, fstr, tc, 0.95 * gf_txt,
                           k->px + 4, k->py, k->pw - 8, k->ph, 0, 0);
     }
 }
@@ -1602,17 +1663,18 @@ static void draw_touchpad_overlay(cairo_t *cr, PangoLayout *layout, AppState *st
     double w = st->tp_pw + 3.0;
     double h = st->tp_ph + 3.0;
     double glow = st->tp_glow;
+    double gf = st->pointer_ghost ? 0.25 : 1.0;
     bool pad_only = (st->tp_mode == TP_MODE_PAD);
 
     /* Subtle frosted glass tint across middle letters */
     rounded_rect(cr, x, y, w, h, 11.0);
     cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b,
-                          pad_only ? 0.14 + glow * 0.10 : 0.035 + glow * 0.09);
+                          (pad_only ? 0.14 + glow * 0.10 : 0.035 + glow * 0.09) * gf);
     cairo_fill_preserve(cr);
 
     /* Thin translucent perimeter */
     cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b,
-                          pad_only ? 0.58 + glow * 0.35 : 0.24 + glow * 0.58);
+                          (pad_only ? 0.58 + glow * 0.35 : 0.24 + glow * 0.58) * gf);
     cairo_set_line_width(cr, 1.2 + glow * 1.1);
     cairo_stroke(cr);
 
@@ -1621,7 +1683,7 @@ static void draw_touchpad_overlay(cairo_t *cr, PangoLayout *layout, AppState *st
     double bl = 22.0;
     cairo_new_path(cr);
     cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b,
-                          0.64 + glow * 0.36);
+                          (0.64 + glow * 0.36) * gf);
     cairo_set_line_width(cr, 2.2);
     cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
 
@@ -1661,7 +1723,10 @@ static void draw_touchpad_overlay(cairo_t *cr, PangoLayout *layout, AppState *st
     /* Tiny micro badge centered cleanly along top border of touchpad frame */
     const char *tp_badge = "TOUCHPAD";
     double bw = 88.0;
-    if (st->mt_active_count >= 4) {
+    if (st->tp_click_held) {
+        tp_badge = "L-Click / Drag";
+        bw = 108.0;
+    } else if (st->mt_active_count >= 4) {
         tp_badge = "4F • Overview";
         bw = 112.0;
     } else if (st->mt_active_count == 3) {
@@ -1686,13 +1751,13 @@ static void draw_touchpad_overlay(cairo_t *cr, PangoLayout *layout, AppState *st
     double bx = x + (w - bw) * 0.5;
     double by = y - bh * 0.5 + 0.5;
     rounded_rect(cr, bx, by, bw, bh, 7.0);
-    cairo_set_source_rgba(cr, t->bg.r, t->bg.g, t->bg.b, 0.72);
+    cairo_set_source_rgba(cr, t->bg.r, t->bg.g, t->bg.b, 0.72 * gf);
     cairo_fill_preserve(cr);
-    cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.45 + glow * 0.50);
+    cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, (0.45 + glow * 0.50) * gf);
     cairo_set_line_width(cr, 0.95);
     cairo_stroke(cr);
     draw_text_aligned(cr, layout, tp_badge,
-                      "Sans Bold 7.2", t->accent, 0.90 + glow * 0.10,
+                      "Sans Bold 7.2", t->accent, (0.90 + glow * 0.10) * gf,
                       bx, by, bw, bh, 0, 0);
 
     /* Fading finger trail while sliding */
@@ -1721,10 +1786,11 @@ static void on_draw(GtkDrawingArea *area, cairo_t *cr, int width, int height, gp
     cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
 
     /* Main chassis — sleek semi-transparent Surface glass panel */
+    double gf = st->pointer_ghost ? 0.25 : 1.0;
     rounded_rect(cr, 4.0, 2.0, width - 8.0, height - 4.0, 14.0);
-    cairo_set_source_rgba(cr, t->bg.r, t->bg.g, t->bg.b, st->opacity);
+    cairo_set_source_rgba(cr, t->bg.r, t->bg.g, t->bg.b, effective_opacity(st));
     cairo_fill_preserve(cr);
-    cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.32);
+    cairo_set_source_rgba(cr, t->accent.r, t->accent.g, t->accent.b, 0.32 * gf);
     cairo_set_line_width(cr, 1.2);
     cairo_stroke(cr);
 
@@ -1747,7 +1813,8 @@ static gboolean on_anim_tick(gpointer data) {
     AppState *st = (AppState *)data;
     bool active_tp = false;
     for (int i = 0; i < MAX_TOUCHES; i++) {
-        if (st->touches[i].active && st->touches[i].kind == TC_TP_MT) {
+        if (st->touches[i].active &&
+            (st->touches[i].kind == TC_TP_MT || st->touches[i].kind == TC_TP_CLICK)) {
             active_tp = true;
             break;
         }
@@ -1826,9 +1893,161 @@ static void notify_watchers(AppState *st) {
 
 static void query_niri_layout_once(AppState *st);
 
+static void close_pointer_watchers(AppState *st) {
+    for (int i = 0; i < st->num_ptr_fds; i++) {
+        if (st->ptr_watches[i] > 0) g_source_remove(st->ptr_watches[i]);
+        if (st->ptr_fds[i] >= 0) close(st->ptr_fds[i]);
+        st->ptr_watches[i] = 0;
+        st->ptr_fds[i] = -1;
+        st->ptr_have_y[i] = false;
+    }
+    st->num_ptr_fds = 0;
+}
+
+static void set_pointer_ghost(AppState *st, bool ghost, double enter_y) {
+    if (st->pointer_ghost == ghost) return;
+    st->pointer_ghost = ghost;
+
+    if (st->window) {
+        GdkSurface *surf = gtk_native_get_surface(GTK_NATIVE(st->window));
+        if (surf) {
+            if (ghost) {
+                cairo_region_t *empty = cairo_region_create();
+                gdk_surface_set_input_region(surf, empty);
+                cairo_region_destroy(empty);
+            } else {
+                cairo_rectangle_int_t full = { 0, 0, (int)st->width, (int)st->height };
+                cairo_region_t *reg = (full.width > 0 && full.height > 0)
+                                          ? cairo_region_create_rectangle(&full)
+                                          : NULL;
+                gdk_surface_set_input_region(surf, reg);
+                if (reg) cairo_region_destroy(reg);
+            }
+        }
+    }
+
+    if (ghost) {
+        st->ghost_y = clampd(enter_y, 0.0, st->height);
+        st->ghost_entered_us = g_get_monotonic_time();
+        for (int i = 0; i < st->num_ptr_fds; i++) st->ptr_have_y[i] = false;
+    } else {
+        close_pointer_watchers(st);
+    }
+
+    if (st->darea && st->visible) gtk_widget_queue_draw(st->darea);
+}
+
+static bool bit_test(const unsigned long *arr, int bit);
+
+static gboolean on_ptr_ev(GIOChannel *src, GIOCondition cond, gpointer data) {
+    (void)src;
+    AppState *st = (AppState *)data;
+    if (!st->pointer_ghost) return G_SOURCE_CONTINUE;
+
+    int fd = g_io_channel_unix_get_fd(src);
+    int idx = -1;
+    for (int i = 0; i < st->num_ptr_fds; i++) {
+        if (st->ptr_fds[i] == fd) { idx = i; break; }
+    }
+    if (idx < 0 || (cond & (G_IO_ERR | G_IO_HUP | G_IO_NVAL))) {
+        return G_SOURCE_REMOVE;
+    }
+
+    struct input_event evs[32];
+    ssize_t n;
+    while ((n = read(fd, evs, sizeof(evs))) > 0) {
+        int count = (int)(n / (ssize_t)sizeof(struct input_event));
+        for (int i = 0; i < count; i++) {
+            const struct input_event *ev = &evs[i];
+            if (!st->ptr_is_abs[idx] && ev->type == EV_REL && ev->code == REL_Y) {
+                /* Physical relative mouse delta (approximate logical pixels) */
+                st->ghost_y += (double)ev->value * 0.85;
+            } else if (st->ptr_is_abs[idx] && ev->type == EV_ABS &&
+                       (ev->code == ABS_MT_POSITION_Y || ev->code == ABS_Y)) {
+                if (st->ptr_have_y[idx]) {
+                    int dy = ev->value - st->ptr_last_y[idx];
+                    if (abs(dy) < 600) {
+                        st->ghost_y += (double)dy * 0.35;
+                    }
+                }
+                st->ptr_last_y[idx] = ev->value;
+                st->ptr_have_y[idx] = true;
+            }
+        }
+    }
+    if (st->pointer_ghost && st->ghost_y < -28.0 &&
+        (g_get_monotonic_time() - st->ghost_entered_us) > 120000) {
+        set_pointer_ghost(st, false, 0.0);
+        return G_SOURCE_REMOVE;
+    }
+    return G_SOURCE_CONTINUE;
+}
+
+static void open_pointer_watchers(AppState *st) {
+    close_pointer_watchers(st);
+    DIR *dir = opendir("/dev/input");
+    if (!dir) return;
+    struct dirent *de;
+    while ((de = readdir(dir)) != NULL && st->num_ptr_fds < 16) {
+        if (strncmp(de->d_name, "event", 5) != 0) continue;
+        char path[280];
+        snprintf(path, sizeof(path), "/dev/input/%s", de->d_name);
+        int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+        if (fd < 0) continue;
+
+        char name[128] = {0};
+        (void)ioctl(fd, EVIOCGNAME(sizeof(name) - 1), name);
+        if (strcasestr(name, "Surface Pro OSK Buttons")) { close(fd); continue; }
+
+        unsigned long evbits[(EV_MAX / (8 * sizeof(unsigned long))) + 1] = {0};
+        unsigned long relbits[(REL_MAX / (8 * sizeof(unsigned long))) + 1] = {0};
+        unsigned long props[(INPUT_PROP_MAX / (8 * sizeof(unsigned long))) + 1] = {0};
+        bool keep = false;
+        bool is_abs = false;
+        if (ioctl(fd, EVIOCGBIT(0, sizeof(evbits)), evbits) >= 0) {
+            if (bit_test(evbits, EV_REL) && ioctl(fd, EVIOCGBIT(EV_REL, sizeof(relbits)), relbits) >= 0 &&
+                bit_test(relbits, REL_Y)) {
+                keep = true;
+                is_abs = false;
+            } else if (bit_test(evbits, EV_ABS) && ioctl(fd, EVIOCGPROP(sizeof(props)), props) >= 0 &&
+                       !bit_test(props, INPUT_PROP_DIRECT) &&
+                       (strcasestr(name, "Touchpad") != NULL)) {
+                keep = true;
+                is_abs = true;
+            }
+        }
+        if (!keep) { close(fd); continue; }
+
+        int idx = st->num_ptr_fds++;
+        st->ptr_fds[idx] = fd;
+        st->ptr_is_abs[idx] = is_abs;
+        st->ptr_have_y[idx] = false;
+        GIOChannel *ch = g_io_channel_unix_new(fd);
+        st->ptr_watches[idx] = g_io_add_watch(ch, G_IO_IN | G_IO_ERR | G_IO_HUP | G_IO_NVAL, on_ptr_ev, st);
+        g_io_channel_unref(ch);
+    }
+    closedir(dir);
+}
+
+static void on_pointer_enter(GtkEventControllerMotion *ctrl, double x, double y, gpointer data) {
+    (void)x;
+    AppState *st = (AppState *)data;
+    if (!st->visible || st->pointer_ghost) return;
+    GdkEvent *ev = gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(ctrl));
+    if (ev && gdk_event_get_pointer_emulated(ev)) return;
+    GdkDevice *dev = ev ? gdk_event_get_device(ev) : NULL;
+    if (dev) {
+        GdkInputSource src = gdk_device_get_source(dev);
+        if (src == GDK_SOURCE_TOUCHSCREEN) return;
+    }
+    set_pointer_ghost(st, true, y);
+    open_pointer_watchers(st);
+}
+
 static void set_visible(AppState *st, bool show) {
     if (st->visible == show) return;
     st->visible = show;
+    set_pointer_ghost(st, false, 0.0);
     if (show) {
         load_dms_theme(st);
         query_niri_layout_once(st);
@@ -1961,12 +2180,22 @@ static void handle_header_release(AppState *st, int idx) {
                 emit_mouse_btn(st, BTN_MIDDLE, 0);
             }
             break;
-        case HBTN_TP_MODE:
-            st->tp_mode = (TouchpadMode)((st->tp_mode + 1) % 3);
+        case HBTN_MODE_AUTO:
+            st->tp_mode = TP_MODE_AUTO;
             save_prefs(st);
-            flash_status(st, st->tp_mode == TP_MODE_AUTO ? "Auto: tap=key, slide=mouse" :
-                             st->tp_mode == TP_MODE_PAD  ? "Touchpad: Pad Only" :
-                                                           "Touchpad: Keys Only", 1500);
+            flash_status(st, "Mode: Auto (tap=key, slide=mouse)", 1400);
+            ensure_anim(st);
+            break;
+        case HBTN_MODE_PAD:
+            st->tp_mode = TP_MODE_PAD;
+            save_prefs(st);
+            flash_status(st, "Mode: Pad Only", 1400);
+            ensure_anim(st);
+            break;
+        case HBTN_MODE_KEYS:
+            st->tp_mode = TP_MODE_KEYS;
+            save_prefs(st);
+            flash_status(st, "Mode: Keys Only", 1400);
             ensure_anim(st);
             break;
         case HBTN_SENS_DOWN:
@@ -2031,9 +2260,27 @@ static void handle_down(AppState *st, void *seq, double x, double y) {
     bool in_tp = (st->tp_mode != TP_MODE_KEYS) && (point_in_tp(st, x, y) || allow_join);
 
     if (in_tp) {
+        /* Second finger tap/hold while 1st finger is ALREADY moving the pointer:
+         * emit Left-Click / Click-and-Drag (BTN_LEFT) without hijacking into scroll! */
+        if (existing_tp == 1 && !st->tp_click_held &&
+            (st->tp_cursor_moved ||
+             (st->tp_first_down_us > 0 && (g_get_monotonic_time() - st->tp_first_down_us) >= 180000))) {
+            tp->kind = TC_TP_CLICK;
+            st->tp_click_held = true;
+            emit_mouse_btn(st, BTN_LEFT, 1);
+            push_trail(st, x, y);
+            ensure_anim(st);
+            gtk_widget_queue_draw(st->darea);
+            return;
+        }
+
         if (st->tp_mode == TP_MODE_PAD || existing_tp >= 1) {
-            /* Pad-Only mode OR multi-finger gesture (2/3/4/5 fingers):
+            /* Pad-Only mode OR simultaneous multi-finger gesture (2/3/4/5 fingers):
              * Promote any armed 1st finger and forward ALL fingers live to libinput/niri! */
+            if (existing_tp == 0) {
+                st->tp_first_down_us = g_get_monotonic_time();
+                st->tp_cursor_moved = false;
+            }
             promote_armed_tp_touches(st);
             tp->kind = TC_TP_MT;
             tp->mt_slot = tp_mt_begin(st, x, y, true);
@@ -2046,6 +2293,8 @@ static void handle_down(AppState *st, void *seq, double x, double y) {
         /* Auto mode, 1st finger: arm key underneath, wait to see tap vs slide/multi-finger */
         tp->kind = TC_TP_ARMED;
         tp->key_idx = ki;
+        st->tp_first_down_us = g_get_monotonic_time();
+        st->tp_cursor_moved = false;
         if (ki >= 0) {
             st->keys[ki].pressed_count++;
         }
@@ -2106,6 +2355,10 @@ static void handle_motion(AppState *st, void *seq, double x, double y) {
     }
 
     if (tp->kind == TC_TP_MT) {
+        if (st->mt_active_count == 1 && !st->tp_cursor_moved &&
+            hypot(x - tp->start_x, y - tp->start_y) >= 12.0) {
+            st->tp_cursor_moved = true;
+        }
         tp_mt_update(st, tp->mt_slot, x, y, true);
         push_trail(st, x, y);
         return;
@@ -2144,11 +2397,26 @@ static void handle_up(AppState *st, void *seq, bool canceled) {
         return;
     }
 
+    if (tp->kind == TC_TP_CLICK) {
+        tp->active = false;
+        st->tp_click_held = false;
+        if (!st->drag_lock && !st->lmb_held) {
+            emit_mouse_btn(st, BTN_LEFT, 0);
+        }
+        ensure_anim(st);
+        gtk_widget_queue_draw(st->darea);
+        return;
+    }
+
     if (tp->kind == TC_TP_MT) {
         int slot = tp->mt_slot;
         tp->active = false;
         tp->mt_slot = -1;
         tp_mt_end(st, slot, true);
+        if (count_tp_touches(st) == 0 && !st->tp_click_held) {
+            st->tp_cursor_moved = false;
+            st->tp_first_down_us = 0;
+        }
         ensure_anim(st);
         gtk_widget_queue_draw(st->darea);
         return;
@@ -2214,30 +2482,10 @@ static gboolean on_legacy_event(GtkEventControllerLegacy *ctrl, GdkEvent *ev, gp
             return TRUE;
 
         case GDK_BUTTON_PRESS:
-            if (gdk_event_get_pointer_emulated(ev)) return TRUE;
-            if (gdk_button_event_get_button(ev) == 1) {
-                gdk_event_get_position(ev, &x, &y);
-                handle_down(st, (void *)(uintptr_t)0xdead0001, x, y);
-                return TRUE;
-            }
-            break;
-
         case GDK_MOTION_NOTIFY:
-            if (gdk_event_get_pointer_emulated(ev)) return TRUE;
-            if (find_touch(st, (void *)(uintptr_t)0xdead0001)) {
-                gdk_event_get_position(ev, &x, &y);
-                handle_motion(st, (void *)(uintptr_t)0xdead0001, x, y);
-                return TRUE;
-            }
-            break;
-
         case GDK_BUTTON_RELEASE:
-            if (gdk_event_get_pointer_emulated(ev)) return TRUE;
-            if (gdk_button_event_get_button(ev) == 1) {
-                handle_up(st, (void *)(uintptr_t)0xdead0001, false);
-                return TRUE;
-            }
-            break;
+            /* Mouse clicks/moves pass straight through to the screen underneath */
+            return FALSE;
 
         default:
             break;
@@ -2357,6 +2605,7 @@ static void close_touchscreen_detector(AppState *st) {
     }
     memset(st->ts_slots, 0, sizeof(st->ts_slots));
     st->ts_peak_fingers = 0;
+    st->ts_prev_active = 0;
     st->ts_canceled = false;
     st->ts_cur_slot = 0;
 }
@@ -2439,6 +2688,19 @@ static gboolean on_ts_event(GIOChannel *src, GIOCondition cond, gpointer data) {
             } else if (ev->type == EV_SYN && ev->code == SYN_REPORT) {
                 /* Check travel distance while fingers are down */
                 int active = ts_active_count(st);
+                bool fresh_touch = (st->ts_prev_active == 0 && active > 0);
+                st->ts_prev_active = active;
+                if (fresh_touch && st->pointer_ghost && st->visible && st->mt_active_count == 0) {
+                    /* Fresh finger touch inside bottom keyboard band -> restore normal opacity & input */
+                    for (int s = 0; s < TS_MAX_SLOTS; s++) {
+                        if (!st->ts_slots[s].used || st->ts_slots[s].need_sy) continue;
+                        double yn = (double)st->ts_slots[s].cy / (double)st->ts_span_y;
+                        if (yn >= 0.55) {
+                            set_pointer_ghost(st, false, 0.0);
+                            break;
+                        }
+                    }
+                }
                 if (active > 0 && !st->ts_canceled) {
                     for (int s = 0; s < TS_MAX_SLOTS; s++) {
                         if (!st->ts_slots[s].used) continue;
@@ -2675,13 +2937,22 @@ static gboolean on_ipc_accept(GIOChannel *src, GIOCondition cond, gpointer data)
                           st->secondary_mode == 1  ? "ara\n" : "off\n";
         (void)send(cfd, rep, strlen(rep), MSG_NOSIGNAL);
         close(cfd);
+    } else if (strncmp(buf, "ghost:", 6) == 0) {
+        const char *v = buf + 6;
+        bool want = (strcmp(v, "on") == 0 || strcmp(v, "1") == 0) ? true :
+                    (strcmp(v, "off") == 0 || strcmp(v, "0") == 0) ? false : !st->pointer_ghost;
+        set_pointer_ghost(st, want, st->height * 0.5);
+        if (want) open_pointer_watchers(st);
+        const char *rep = st->pointer_ghost ? "on\n" : "off\n";
+        (void)send(cfd, rep, strlen(rep), MSG_NOSIGNAL);
+        close(cfd);
     } else if (strcmp(buf, "config") == 0) {
         char cbuf[256];
         snprintf(cbuf, sizeof(cbuf),
-                 "mode=%d\nsize=%d\nsens=%.2f\nopacity=%d\n4tap=%d\nsecondary=%d\nts_active=%d\n",
+                 "mode=%d\nsize=%d\nsens=%.2f\nopacity=%d\n4tap=%d\nsecondary=%d\nts_active=%d\nghost=%d\n",
                  (int)st->tp_mode, (int)st->size_preset, st->tp_sens,
                  (int)llround(st->opacity * 100.0), st->four_finger_tap ? 1 : 0,
-                 st->secondary_mode, st->ts_fd >= 0 ? 1 : 0);
+                 st->secondary_mode, st->ts_fd >= 0 ? 1 : 0, st->pointer_ghost ? 1 : 0);
         (void)send(cfd, cbuf, strlen(cbuf), MSG_NOSIGNAL);
         close(cfd);
     } else if (strcmp(buf, "quit") == 0) {
@@ -2793,6 +3064,10 @@ static void on_activate(GtkApplication *app, gpointer data) {
     g_signal_connect(legacy, "event", G_CALLBACK(on_legacy_event), st);
     gtk_widget_add_controller(darea, legacy);
 
+    GtkEventController *motion = gtk_event_controller_motion_new();
+    g_signal_connect(motion, "enter", G_CALLBACK(on_pointer_enter), st);
+    gtk_widget_add_controller(darea, motion);
+
     gtk_window_set_child(GTK_WINDOW(win), darea);
     apply_size_preset(st);
 
@@ -2893,6 +3168,7 @@ int main(int argc, char **argv) {
     st.btn_fd = -1;
     st.ts_fd = -1;
     st.sock_fd = -1;
+    for (int i = 0; i < 16; i++) st.ptr_fds[i] = -1;
     g_app = &st;
     load_paths(&st);
 
@@ -2911,6 +3187,7 @@ int main(int argc, char **argv) {
                  strncmp(argv[i], "size:", 5) == 0 ||
                  strncmp(argv[i], "mode:", 5) == 0 ||
                  strncmp(argv[i], "4tap:", 5) == 0 ||
+                 strncmp(argv[i], "ghost:", 6) == 0 ||
                  strncmp(argv[i], "opacity:", 8) == 0 ||
                  strncmp(argv[i], "sens:", 5) == 0 ||
                  strncmp(argv[i], "secondary:", 10) == 0 ||
@@ -2969,6 +3246,7 @@ int main(int argc, char **argv) {
 
     /* Clean shutdown */
     release_all_inputs(&st);
+    close_pointer_watchers(&st);
     if (st.ts_retry_id > 0) g_source_remove(st.ts_retry_id);
     close_touchscreen_detector(&st);
     if (st.niri_cancel) {
